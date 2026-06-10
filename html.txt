@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dress Catalog</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#f5f5f5;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#333;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+.form-section{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+.form-group{
+    margin-bottom:10px;
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    border:1px solid #ccc;
+    border-radius:5px;
+}
+
+textarea{
+    resize:vertical;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.add-btn{
+    background:#28a745;
+    color:white;
+}
+
+.catalog{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:white;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+.image-container{
+    position:relative;
+    height:320px;
+    overflow:hidden;
+}
+
+.image-container img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.sold-out{
+    position:absolute;
+    top:15px;
+    left:15px;
+    background:red;
+    color:white;
+    padding:8px 12px;
+    font-weight:bold;
+    border-radius:5px;
+}
+
+.card-content{
+    padding:15px;
+}
+
+.price{
+    color:green;
+    font-weight:bold;
+    margin:8px 0;
+}
+
+.size{
+    color:#555;
+    margin-bottom:8px;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+}
+
+.edit-btn{
+    background:#007bff;
+    color:white;
+}
+
+.delete-btn{
+    background:#dc3545;
+    color:white;
+}
+
+.toggle-btn{
+    background:#ff9800;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>My Dress Catalog</h1>
+
+<div class="form-section">
+    <div class="form-group">
+        <input type="text" id="name" placeholder="Dress Name">
+    </div>
+
+    <div class="form-group">
+        <input type="text" id="price" placeholder="Price">
+    </div>
+
+    <div class="form-group">
+        <input type="text" id="size" placeholder="Size">
+    </div>
+
+    <div class="form-group">
+        <textarea id="description" placeholder="Description"></textarea>
+    </div>
+
+    <div class="form-group">
+        <input type="file" id="image" accept="image/*">
+    </div>
+
+    <button class="add-btn" onclick="saveDress()">Add Dress</button>
+</div>
+
+<div class="catalog" id="catalog"></div>
+
+</div>
+
+<script>
+
+let dresses = JSON.parse(localStorage.getItem("dresses")) || [];
+let editIndex = -1;
+
+function saveToStorage(){
+    localStorage.setItem("dresses", JSON.stringify(dresses));
+}
+
+function renderCatalog(){
+
+    const catalog = document.getElementById("catalog");
+    catalog.innerHTML = "";
+
+    dresses.forEach((dress,index)=>{
+
+        catalog.innerHTML += `
+        <div class="card">
+
+            <div class="image-container">
+                <img src="${dress.image}">
+                ${dress.soldOut ? '<div class="sold-out">SOLD OUT</div>' : ''}
+            </div>
+
+            <div class="card-content">
+
+                <h3>${dress.name}</h3>
+
+                <div class="price">$${dress.price}</div>
+
+                <div class="size">Size: ${dress.size}</div>
+
+                <p>${dress.description}</p>
+
+                <div class="actions">
+
+                    <button class="edit-btn"
+                    onclick="editDress(${index})">
+                    Edit
+                    </button>
+
+                    <button class="toggle-btn"
+                    onclick="toggleSoldOut(${index})">
+                    ${dress.soldOut ? 'Available' : 'Sold Out'}
+                    </button>
+
+                    <button class="delete-btn"
+                    onclick="deleteDress(${index})">
+                    Delete
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+        `;
+    });
+}
+
+function saveDress(){
+
+    const name = document.getElementById("name").value;
+    const price = document.getElementById("price").value;
+    const size = document.getElementById("size").value;
+    const description = document.getElementById("description").value;
+    const imageFile = document.getElementById("image").files[0];
+
+    if(!name || !price){
+        alert("Please enter name and price");
+        return;
+    }
+
+    if(editIndex >= 0){
+
+        dresses[editIndex].name = name;
+        dresses[editIndex].price = price;
+        dresses[editIndex].size = size;
+        dresses[editIndex].description = description;
+
+        saveToStorage();
+        renderCatalog();
+        clearForm();
+
+        editIndex = -1;
+        return;
+    }
+
+    if(!imageFile){
+        alert("Please select image");
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+
+        dresses.push({
+            name,
+            price,
+            size,
+            description,
+            image:e.target.result,
+            soldOut:false
+        });
+
+        saveToStorage();
+        renderCatalog();
+        clearForm();
+    };
+
+    reader.readAsDataURL(imageFile);
+}
+
+function editDress(index){
+
+    const dress = dresses[index];
+
+    document.getElementById("name").value = dress.name;
+    document.getElementById("price").value = dress.price;
+    document.getElementById("size").value = dress.size;
+    document.getElementById("description").value = dress.description;
+
+    editIndex = index;
+
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+}
+
+function deleteDress(index){
+
+    if(confirm("Delete this dress?")){
+        dresses.splice(index,1);
+        saveToStorage();
+        renderCatalog();
+    }
+}
+
+function toggleSoldOut(index){
+
+    dresses[index].soldOut =
+    !dresses[index].soldOut;
+
+    saveToStorage();
+    renderCatalog();
+}
+
+function clearForm(){
+
+    document.getElementById("name").value="";
+    document.getElementById("price").value="";
+    document.getElementById("size").value="";
+    document.getElementById("description").value="";
+    document.getElementById("image").value="";
+}
+
+renderCatalog();
+
+</script>
+
+</body>
+</html>
